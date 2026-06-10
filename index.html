@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Junior Function Transformation Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --md-sys-color-primary: #6750A4;
+            --md-sys-color-on-primary: #FFFFFF;
+            --md-sys-color-primary-container: #EADDFF;
+            --md-sys-color-on-primary-container: #21005D;
+            --md-sys-color-surface: #FEF7FF;
+            --md-sys-color-surface-variant: #E7E0EC;
+            --md-sys-color-on-surface: #1D1B20;
+            --md-sys-color-on-surface-variant: #49454F;
+            --md-sys-color-outline: #79747E;
+            --md-sys-color-outline-variant: #C4C6D0;
+            --md-sys-color-background: #F3EDF7;
+            --md-sys-color-tertiary-container: #FCDFFF;
+            --md-sys-color-on-tertiary-container: #2B1233;
+
+            --md-shape-corner-extra-large: 28px;
+            --md-shape-corner-large: 16px;
+            --md-shape-corner-medium: 12px;
+            --md-shape-corner-full: 100px;
+
+            --glass-bg: rgba(255, 255, 255, 0.16);
+            --glass-border: rgba(255, 255, 255, 0.42);
+            --glass-shadow: 0 10px 40px rgba(0, 0, 0, .08), inset 0 2px 10px rgba(255, 255, 255, .4);
+            --glass-blur: 30px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background:
+                radial-gradient(circle at 20% 20%, #6ea8ff 0%, transparent 35%),
+                radial-gradient(circle at 80% 30%, #ff9bd7 0%, transparent 40%),
+                radial-gradient(circle at 50% 80%, #7df9ff 0%, transparent 35%),
+                linear-gradient(135deg, #eef4ff, #f8f4ff, #edfaff) !important;
+            background-attachment: fixed;
+            color: var(--md-sys-color-on-surface);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            perspective: 1200px;
+        }
+
+        .app-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* --- Sidebar Styles (Static structural navigation layout) --- */
+        .sidebar {
+            width: 320px;
+            background: var(--glass-bg) !important;
+            backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+            -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+            border-right: 1px solid var(--glass-border) !important;
+            box-shadow: var(--glass-shadow);
+            padding: 24px 12px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .sidebar::before {
+            content: '';
+            position: absolute;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0));
+            filter: blur(18px);
+            left: var(--blob-x, 50px);
+            top: var(--blob-y, 50px);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            transition: left .12s linear, top .12s linear;
+        }
+
+        .sidebar-header {
+            padding: 16px 24px;
+            margin-bottom: 16px;
+        }
+
+        .sidebar-header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--md-sys-color-primary);
+            letter-spacing: -0.5px;
+        }
+
+        .nav-scroll {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .nav-section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--md-sys-color-outline);
+            padding: 16px 24px 6px 24px;
+            letter-spacing: 0.8px;
+        }
+
+        .nav-button {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            border: none;
+            padding: 12px 24px;
+            background: transparent;
+            color: var(--md-sys-color-on-surface-variant);
+            font-size: 14px;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            border-radius: var(--md-shape-corner-full);
+            transition: all 0.2s ease-in-out;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-button:hover {
+            background: rgba(255, 255, 255, .22) !important;
+            backdrop-filter: blur(18px);
+            transform: translateX(4px);
+        }
+
+        .nav-button.active {
+            background: rgba(255, 255, 255, .35) !important;
+            backdrop-filter: blur(22px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, .06);
+            color: var(--md-sys-color-on-primary-container);
+        }
+
+        .nav-button .material-symbols-outlined { font-size: 20px; }
+
+        /* --- Main Content Workspace --- */
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            display: flex;
+            gap: 30px;
+            align-items: stretch;
+            overflow: hidden;
+        }
+
+        .dashboard-pane {
+            width: 460px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 4px; /* Room for 3D layout bounds */
+        }
+
+        /* --- Tiltable Elastic Blocks Styling --- */
+        .tilt-block {
+            transform-style: preserve-3d;
+            will-change: transform;
+        }
+
+        .chart-pane {
+            flex: 1;
+            background: linear-gradient(135deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, .12)) !important;
+            backdrop-filter: blur(35px) saturate(180%);
+            -webkit-backdrop-filter: blur(35px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, .4) !important;
+            box-shadow: 0 12px 60px rgba(0, 0, 0, .08), inset 0 1px 1px rgba(255, 255, 255, .7) !important;
+            border-radius: 36px !important;
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            position: relative;
+        }
+
+        .chart-container {
+            flex: 1;
+            width: 100%;
+            position: relative;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: var(--md-shape-corner-large);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            overflow: hidden;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, .12)) !important;
+            backdrop-filter: blur(35px) saturate(180%);
+            -webkit-backdrop-filter: blur(35px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, .4) !important;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, .05), inset 0 1px 1px rgba(255, 255, 255, .7) !important;
+            border-radius: 32px !important;
+            padding: 28px;
+            display: none;
+            animation: M3FadeIn 0.4s cubic-bezier(0.2, 0, 0, 1);
+        }
+
+        .card.active { display: block; }
+
+        @keyframes M3FadeIn {
+            from { opacity: 0; transform: translateY(16px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        h2 { font-size: 24px; font-weight: 700; margin-bottom: 6px; color: var(--md-sys-color-on-surface); }
+        p.description { font-size: 13.5px; color: var(--md-sys-color-on-surface-variant); margin-bottom: 20px; line-height: 1.5; }
+
+        .formula-box {
+            background-color: var(--md-sys-color-tertiary-container);
+            color: var(--md-sys-color-on-tertiary-container);
+            padding: 14px 18px;
+            border-radius: var(--md-shape-corner-large);
+            margin-bottom: 24px;
+            border-left: 5px solid #7D5260;
+        }
+        .formula-box span { font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 1px; opacity: 0.7; display: block; margin-bottom: 4px;}
+        .formula-box p { font-family: 'Courier New', Courier, monospace; font-size: 18px; font-weight: 700; }
+
+        /* --- Dynamic Input Metric Fields --- */
+        .slider-group {
+            margin-bottom: 20px;
+        }
+        .slider-label-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            padding: 0 4px;
+        }
+        .slider-title { font-size: 14px; font-weight: 700; color: var(--md-sys-color-primary); }
+        
+        /* Text Parameter input box template */
+        .param-input-box {
+            width: 80px;
+            padding: 4px 8px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 0, 0, 0.15);
+            background: rgba(255, 255, 255, 0.6);
+            font-family: monospace;
+            font-size: 14px;
+            font-weight: 700;
+            text-align: right;
+            color: var(--md-sys-color-on-surface);
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        .param-input-box:focus {
+            border-color: var(--md-sys-color-primary);
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 0 0 3px rgba(103, 80, 164, 0.25);
+        }
+        
+        .m3-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: var(--md-shape-corner-full);
+            background: rgba(0,0,0,0.1);
+            outline: none;
+        }
+        .m3-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--md-sys-color-primary);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+        .m3-slider::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+        .keyboard-hint {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--md-sys-color-outline);
+            margin-top: 12px;
+            opacity: 0.8;
+        }
+        .k-badge {
+            background: rgba(0,0,0,0.06);
+            border: 1px solid rgba(0,0,0,0.1);
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+
+        .feedback-card {
+            background: rgba(255, 255, 255, 0.22) !important;
+            backdrop-filter: blur(28px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: var(--md-shape-corner-large);
+            padding: 20px;
+            margin-top: auto;
+        }
+
+        .feedback-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+        .feedback-item:last-child { border-bottom: none; }
+        .feedback-label { color: var(--md-sys-color-on-surface-variant); }
+        .feedback-val { color: var(--md-sys-color-primary); font-weight: 700; }
+
+        .sidebar, .card, .chart-pane, .m3-slider {
+            will-change: transform, backdrop-filter;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="https://potatc.github.io/studies/" target="_self" style="text-decoration: none; color: inherit;">
+                    <h1>Junior Functions</h1>
+                </a>
+            </div>
+
+            <div class="nav-scroll">
+                <div class="nav-section-title">Linear & Non-Linear</div>
+                <button id="btn-linear" class="nav-button active" onclick="switchLab('linear')">
+                    <span class="material-symbols-outlined">timeline</span>Linear Function
+                </button>
+                <button id="btn-quadratic" class="nav-button" onclick="switchLab('quadratic')">
+                    <span class="material-symbols-outlined">insights</span>Quadratic Function
+                </button>
+                <button id="btn-inverse" class="nav-button" onclick="switchLab('inverse')">
+                    <span class="material-symbols-outlined">all_out</span>Inverse Proportional
+                </button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="dashboard-pane">
+                
+                <div id="card-linear" class="card tilt-block active">
+                    <h2>Linear Module</h2>
+                    <p class="description">Slide parameters or type directly to witness how Slope tilting skews lines, and Y-intercept slips the vector vertically.</p>
+                    
+                    <div class="formula-box">
+                        <span>Standard Equation</span>
+                        <p id="eq-linear">y = 1.0x + 0.0</p>
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-label-wrapper">
+                            <span class="slider-title">Slope (k)</span>
+                            <input type="number" id="num-linear-k" class="param-input-box" step="0.1" value="1.0" oninput="syncParam('linear', 'k', this.value)">
+                        </div>
+                        <input type="range" id="slide-linear-k" class="m3-slider" min="-5" max="5" step="0.1" value="1" oninput="syncParam('linear', 'k', this.value)">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-label-wrapper">
+                            <span class="slider-title">Y-Intercept (b)</span>
+                            <input type="number" id="num-linear-b" class="param-input-box" step="0.5" value="0.0" oninput="syncParam('linear', 'b', this.value)">
+                        </div>
+                        <input type="range" id="slide-linear-b" class="m3-slider" min="-10" max="10" step="0.5" value="0" oninput="syncParam('linear', 'b', this.value)">
+                    </div>
+
+                    <div class="keyboard-hint">
+                        <span class="k-badge">↑</span><span class="k-badge">↓</span> adjust selected slider values precisely.
+                    </div>
+                </div>
+
+                <div id="card-quadratic" class="card tilt-block">
+                    <h2>Quadratic Module</h2>
+                    <p class="description">Adjust core coefficient metrics to reshape the parabola profile graph live.</p>
+                    
+                    <div class="formula-box">
+                        <span>Vertex Form Matrix</span>
+                        <p id="eq-quadratic">y = 1.0(x - 0.0)² + 0.0</p>
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-label-wrapper">
+                            <span class="slider-title">Dilation Scale (a)</span>
+                            <input type="number" id="num-quad-a" class="param-input-box" step="0.1" value="1.0" oninput="syncParam('quadratic', 'a', this.value)">
+                        </div>
+                        <input type="range" id="slide-quad-a" class="m3-slider" min="-3" max="3" step="0.1" value="1" oninput="syncParam('quadratic', 'a', this.value)">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-label-wrapper">
+                            <span class="slider-title">Horizontal Shift (h)</span>
+                            <input type="number" id="num-quad-h" class="param-input-box" step="0.5" value="0.0" oninput="syncParam('quadratic', 'h', this.value)">
+                        </div>
+                        <input type="range" id="slide-quad-h" class="m3-slider" min="-8" max="8" step="0.5" value="0" oninput="syncParam('quadratic', 'h', this.value)">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-label-wrapper">
+                            <span class="slider-title">Vertical Shift (k)</span>
+                            <input type="number" id="num-quad-k" class="param-input-box" step="0.5" value="0.0" oninput="syncParam('quadratic', 'k', this.value)">
+                        </div>
+                        <input type="range" id="slide-quad-k" class="m3-slider" min="-10" max="10" step="0.5" value="0" oninput="syncParam('quadratic', 'k', this.value)">
+                    </div>
+                </div>
+
+                <div id="card-inverse" class="card tilt-block">
+                    <h2>Rational Hyperbola</h2>
+                    <p class="description">Manipulate total magnitude vector scaling indices. Observe asymptotic limit thresholds.</p>
+                    
+                    <div class="formula-box">
+                        <span>Asymptote Layout</span>
+                        <p id="eq-inverse">y = 2.0 / x</p>
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-label-wrapper">
+                            <span class="slider-title">Magnitude Vector (m)</span>
+                            <input type="number" id="num-inv-m" class="param-input-box" step="0.5" value="2.0" oninput="syncParam('inverse', 'm', this.value)">
+                        </div>
+                        <input type="range" id="slide-inv-m" class="m3-slider" min="-10" max="10" step="0.5" value="2" oninput="syncParam('inverse', 'm', this.value)">
+                    </div>
+                </div>
+
+                <div class="feedback-card tilt-block">
+                    <div class="feedback-item">
+                        <span class="feedback-label">Active Lab Instance</span>
+                        <span id="feed-instance" class="feedback-val">Linear</span>
+                    </div>
+                    <div class="feedback-item">
+                        <span class="feedback-label">Calculated Roots Real</span>
+                        <span id="feed-roots" class="feedback-val">Infinite Points</span>
+                    </div>
+                    <div class="feedback-item">
+                        <span class="feedback-label">Asymptotic Inflection</span>
+                        <span id="feed-asymptote" class="feedback-val">None</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="chart-pane tilt-block">
+                <div class="chart-container">
+                    <canvas id="labCanvas"></canvas>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Parameters data matrix
+        const state = {
+            activeTab: 'linear',
+            linear: { k: 1.0, b: 0.0 },
+            quadratic: { a: 1.0, h: 0.0, k: 0.0 },
+            inverse: { m: 2.0 }
+        };
+
+        const canvas = document.getElementById('labCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width * window.devicePixelRatio;
+            canvas.height = rect.height * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            drawGraph();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Core Render Transform Graph Logic Engine
+        function drawGraph() {
+            const w = canvas.width / window.devicePixelRatio;
+            const h = canvas.height / window.devicePixelRatio;
+            
+            ctx.clearRect(0, 0, w, h);
+            
+            const originX = w / 2;
+            const originY = h / 2;
+            const scale = 35; // Pixels per math unit
+
+            // Draw grid lines
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.06)';
+            ctx.lineWidth = 1;
+            
+            for(let x = originX % scale; x < w; x += scale) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for(let y = originY % scale; y < h; y += scale) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+
+            // Draw axes
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.4)';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(0, originY); ctx.lineTo(w, originY); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(originX, 0); ctx.lineTo(originX, h); ctx.stroke();
+
+            // Render active mathematical function curves plots
+            ctx.lineWidth = 3.5;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            if(state.activeTab === 'linear') {
+                ctx.strokeStyle = '#6750A4';
+                ctx.beginPath();
+                for(let px = 0; px < w; px++) {
+                    const mathX = (px - originX) / scale;
+                    const mathY = state.linear.k * mathX + state.linear.b;
+                    const py = originY - (mathY * scale);
+                    if(px === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+            } 
+            else if(state.activeTab === 'quadratic') {
+                ctx.strokeStyle = '#0061A4';
+                ctx.beginPath();
+                for(let px = 0; px < w; px++) {
+                    const mathX = (px - originX) / scale;
+                    const mathY = state.quadratic.a * Math.pow(mathX - state.quadratic.h, 2) + state.quadratic.k;
+                    const py = originY - (mathY * scale);
+                    if(px === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+            }
+            else if(state.activeTab === 'inverse') {
+                ctx.strokeStyle = '#B3261E';
+                
+                // Left Hyperbola branch
+                ctx.beginPath();
+                let first = true;
+                for(let px = 0; px < originX; px++) {
+                    const mathX = (px - originX) / scale;
+                    if (Math.abs(mathX) < 0.01) continue;
+                    const mathY = state.inverse.m / mathX;
+                    const py = originY - (mathY * scale);
+                    if(py >= 0 && py <= h) {
+                        if(first) { ctx.moveTo(px, py); first = false; } else ctx.lineTo(px, py);
+                    }
+                }
+                ctx.stroke();
+
+                // Right Hyperbola branch
+                ctx.beginPath();
+                first = true;
+                for(let px = originX + 1; px < w; px++) {
+                    const mathX = (px - originX) / scale;
+                    if (Math.abs(mathX) < 0.01) continue;
+                    const mathY = state.inverse.m / mathX;
+                    const py = originY - (mathY * scale);
+                    if(py >= 0 && py <= h) {
+                        if(first) { ctx.moveTo(px, py); first = false; } else ctx.lineTo(px, py);
+                    }
+                }
+                ctx.stroke();
+            }
+        }
+
+        function syncParam(lab, param, value) {
+            const val = parseFloat(value);
+            if(isNaN(val)) return;
+
+            state[lab][param] = val;
+            
+            // Sync slider and numerical box values UI
+            let sliderId, numId;
+            if(lab === 'linear') {
+                sliderId = `slide-linear-${param}`; numId = `num-linear-${param}`;
+            } else if(lab === 'quadratic') {
+                sliderId = `slide-quad-${param}`; numId = `num-quad-${param}`;
+            } else if(lab === 'inverse') {
+                sliderId = `slide-inv-${param}`; numId = `num-inv-${param}`;
+            }
+
+            document.getElementById(sliderId).value = val;
+            document.getElementById(numId).value = val.toFixed(1);
+
+            updateStringsAndFeedback();
+            drawGraph();
+        }
+
+        function updateStringsAndFeedback() {
+            // Equations text updates
+            document.getElementById('eq-linear').innerText = `y = ${state.linear.k.toFixed(1)}x + ${state.linear.b.toFixed(1)}`;
+            document.getElementById('eq-quadratic').innerText = `y = ${state.quadratic.a.toFixed(1)}(x - ${state.quadratic.h.toFixed(1)})² + ${state.quadratic.k.toFixed(1)}`;
+            document.getElementById('eq-inverse').innerText = `y = ${state.inverse.m.toFixed(1)} / x`;
+
+            // Feedback metrics calculations updates
+            const inst = document.getElementById('feed-instance');
+            const roots = document.getElementById('feed-roots');
+            const asymp = document.getElementById('feed-asymptote');
+
+            if(state.activeTab === 'linear') {
+                inst.innerText = "Linear Module";
+                asymp.innerText = "None";
+                if(state.linear.k === 0) {
+                    roots.innerText = state.linear.b === 0 ? "Infinite Points" : "No Real Roots";
+                } else {
+                    roots.innerText = `x = ${(-state.linear.b / state.linear.k).toFixed(2)}`;
+                }
+            }
+            else if(state.activeTab === 'quadratic') {
+                inst.innerText = "Quadratic Parabola";
+                asymp.innerText = "None";
+                const a = state.quadratic.a;
+                const h = state.quadratic.h;
+                const k = state.quadratic.k;
+                
+                const d = -k/a; // discriminant ratio variant form
+                if(d < 0) roots.innerText = "No Real Roots (Complex)";
+                else if(d === 0) roots.innerText = `One Root: x = ${h.toFixed(2)}`;
+                else {
+                    const r1 = h + Math.sqrt(d);
+                    const r2 = h - Math.sqrt(d);
+                    roots.innerText = `x₁=${r1.toFixed(1)}, x₂=${r2.toFixed(1)}`;
+                }
+            }
+            else if(state.activeTab === 'inverse') {
+                inst.innerText = "Rational Curve";
+                roots.innerText = "No Real Intercepts";
+                asymp.innerText = "X=0, Y=0 Axes Limits";
+            }
+        }
+
+        function switchLab(tab) {
+            state.activeTab = tab;
+            document.querySelectorAll('.nav-button').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+
+            if(tab === 'linear') {
+                document.getElementById('btn-linear').classList.add('active');
+                document.getElementById('card-linear').classList.add('active');
+            } else if(tab === 'quadratic') {
+                document.getElementById('btn-quadratic').classList.add('active');
+                document.getElementById('card-quadratic').classList.add('active');
+            } else if(tab === 'inverse') {
+                document.getElementById('btn-inverse').classList.add('active');
+                document.getElementById('card-inverse').classList.add('active');
+            }
+            
+            updateStringsAndFeedback();
+            drawGraph();
+        }
+
+        // Initialize setup hooks lifecycle
+        document.addEventListener('DOMContentLoaded', () => {
+            // Sidebar Ambient Blob mouse tracking glow 
+            const sidebar = document.querySelector('.sidebar');
+            sidebar.addEventListener('pointermove', (e) => {
+                const r = sidebar.getBoundingClientRect();
+                sidebar.style.setProperty('--blob-x', (e.clientX - r.left) + 'px');
+                sidebar.style.setProperty('--blob-y', (e.clientY - r.top) + 'px');
+            });
+
+            // Universal 3D Elastic Physics Pointer Module (behavior copied from index.html)
+            document.querySelectorAll('.tilt-block').forEach(card => {
+                card.addEventListener('mousemove', (e) => {
+                    if (window.innerWidth <= 768) return;
+                    const r = card.getBoundingClientRect();
+                    const x = (e.clientX - r.left - r.width / 2) / 30;
+                    const y = (e.clientY - r.top - r.height / 2) / 30;
+                    card.style.transform = `rotateY(${x}deg) rotateX(${ -y }deg)`;
+                });
+
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = 'rotateY(0deg) rotateX(0deg)';
+                });
+            });
+            
+            resizeCanvas();
+            updateStringsAndFeedback();
+        });
+    </script>
+</body>
+</html>
