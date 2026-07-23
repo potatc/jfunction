@@ -63,7 +63,7 @@
             height: 100%;
         }
 
-        /* --- Sidebar Styles (Static structural navigation layout) --- */
+        /* --- Sidebar Styles --- */
         .sidebar {
             width: 320px;
             background: var(--glass-bg) !important;
@@ -174,10 +174,9 @@
             gap: 20px;
             overflow-y: auto;
             overflow-x: hidden;
-            padding: 4px; /* Room for 3D layout bounds */
+            padding: 4px;
         }
 
-        /* --- Tiltable Elastic Blocks Styling --- */
         .tilt-block {
             transform-style: preserve-3d;
             will-change: transform;
@@ -205,6 +204,11 @@
             border-radius: var(--md-shape-corner-large);
             border: 1px solid rgba(255, 255, 255, 0.3);
             overflow: hidden;
+            cursor: grab;
+        }
+
+        .chart-container:active {
+            cursor: grabbing;
         }
 
         canvas {
@@ -213,6 +217,38 @@
             left: 0;
             width: 100%;
             height: 100%;
+        }
+
+        /* Zoom controls on canvas */
+        .zoom-controls {
+            position: absolute;
+            right: 16px;
+            bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 5;
+        }
+
+        .zoom-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(10px);
+            color: var(--md-sys-color-on-surface);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
+        }
+
+        .zoom-btn:hover {
+            background: rgba(255, 255, 255, 0.9);
+            transform: scale(1.1);
         }
 
         .card {
@@ -248,7 +284,6 @@
         .formula-box span { font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 1px; opacity: 0.7; display: block; margin-bottom: 4px;}
         .formula-box p { font-family: 'Courier New', Courier, monospace; font-size: 18px; font-weight: 700; }
 
-        /* --- Dynamic Input Metric Fields --- */
         .slider-group {
             margin-bottom: 20px;
         }
@@ -261,7 +296,6 @@
         }
         .slider-title { font-size: 14px; font-weight: 700; color: var(--md-sys-color-primary); }
         
-        /* Text Parameter input box template */
         .param-input-box {
             width: 80px;
             padding: 4px 8px;
@@ -341,10 +375,6 @@
         .feedback-item:last-child { border-bottom: none; }
         .feedback-label { color: var(--md-sys-color-on-surface-variant); }
         .feedback-val { color: var(--md-sys-color-primary); font-weight: 700; }
-
-        .sidebar, .card, .chart-pane, .m3-slider {
-            will-change: transform, backdrop-filter;
-        }
     </style>
 </head>
 <body>
@@ -386,17 +416,21 @@
                     <div class="slider-group">
                         <div class="slider-label-wrapper">
                             <span class="slider-title">Slope (k)</span>
-                            <input type="number" id="num-linear-k" class="param-input-box" step="0.1" value="1.0" oninput="syncParam('linear', 'k', this.value)">
+                            <input type="number" id="num-linear-k" class="param-input-box" step="0.1" value="1.0"
+                                   oninput="handleInput('linear', 'k', this.value)"
+                                   onblur="formatInputOnBlur('linear', 'k', this.value)">
                         </div>
-                        <input type="range" id="slide-linear-k" class="m3-slider" min="-5" max="5" step="0.1" value="1" oninput="syncParam('linear', 'k', this.value)">
+                        <input type="range" id="slide-linear-k" class="m3-slider" min="-5" max="5" step="0.1" value="1" oninput="handleSlider('linear', 'k', this.value)">
                     </div>
 
                     <div class="slider-group">
                         <div class="slider-label-wrapper">
                             <span class="slider-title">Y-Intercept (b)</span>
-                            <input type="number" id="num-linear-b" class="param-input-box" step="0.5" value="0.0" oninput="syncParam('linear', 'b', this.value)">
+                            <input type="number" id="num-linear-b" class="param-input-box" step="0.5" value="0.0"
+                                   oninput="handleInput('linear', 'b', this.value)"
+                                   onblur="formatInputOnBlur('linear', 'b', this.value)">
                         </div>
-                        <input type="range" id="slide-linear-b" class="m3-slider" min="-10" max="10" step="0.5" value="0" oninput="syncParam('linear', 'b', this.value)">
+                        <input type="range" id="slide-linear-b" class="m3-slider" min="-10" max="10" step="0.5" value="0" oninput="handleSlider('linear', 'b', this.value)">
                     </div>
 
                     <div class="keyboard-hint">
@@ -416,25 +450,31 @@
                     <div class="slider-group">
                         <div class="slider-label-wrapper">
                             <span class="slider-title">Dilation Scale (a)</span>
-                            <input type="number" id="num-quad-a" class="param-input-box" step="0.1" value="1.0" oninput="syncParam('quadratic', 'a', this.value)">
+                            <input type="number" id="num-quad-a" class="param-input-box" step="0.1" value="1.0"
+                                   oninput="handleInput('quadratic', 'a', this.value)"
+                                   onblur="formatInputOnBlur('quadratic', 'a', this.value)">
                         </div>
-                        <input type="range" id="slide-quad-a" class="m3-slider" min="-3" max="3" step="0.1" value="1" oninput="syncParam('quadratic', 'a', this.value)">
+                        <input type="range" id="slide-quad-a" class="m3-slider" min="-3" max="3" step="0.1" value="1" oninput="handleSlider('quadratic', 'a', this.value)">
                     </div>
 
                     <div class="slider-group">
                         <div class="slider-label-wrapper">
                             <span class="slider-title">Horizontal Shift (h)</span>
-                            <input type="number" id="num-quad-h" class="param-input-box" step="0.5" value="0.0" oninput="syncParam('quadratic', 'h', this.value)">
+                            <input type="number" id="num-quad-h" class="param-input-box" step="0.5" value="0.0"
+                                   oninput="handleInput('quadratic', 'h', this.value)"
+                                   onblur="formatInputOnBlur('quadratic', 'h', this.value)">
                         </div>
-                        <input type="range" id="slide-quad-h" class="m3-slider" min="-8" max="8" step="0.5" value="0" oninput="syncParam('quadratic', 'h', this.value)">
+                        <input type="range" id="slide-quad-h" class="m3-slider" min="-8" max="8" step="0.5" value="0" oninput="handleSlider('quadratic', 'h', this.value)">
                     </div>
 
                     <div class="slider-group">
                         <div class="slider-label-wrapper">
                             <span class="slider-title">Vertical Shift (k)</span>
-                            <input type="number" id="num-quad-k" class="param-input-box" step="0.5" value="0.0" oninput="syncParam('quadratic', 'k', this.value)">
+                            <input type="number" id="num-quad-k" class="param-input-box" step="0.5" value="0.0"
+                                   oninput="handleInput('quadratic', 'k', this.value)"
+                                   onblur="formatInputOnBlur('quadratic', 'k', this.value)">
                         </div>
-                        <input type="range" id="slide-quad-k" class="m3-slider" min="-10" max="10" step="0.5" value="0" oninput="syncParam('quadratic', 'k', this.value)">
+                        <input type="range" id="slide-quad-k" class="m3-slider" min="-10" max="10" step="0.5" value="0" oninput="handleSlider('quadratic', 'k', this.value)">
                     </div>
                 </div>
 
@@ -450,9 +490,11 @@
                     <div class="slider-group">
                         <div class="slider-label-wrapper">
                             <span class="slider-title">Magnitude Vector (m)</span>
-                            <input type="number" id="num-inv-m" class="param-input-box" step="0.5" value="2.0" oninput="syncParam('inverse', 'm', this.value)">
+                            <input type="number" id="num-inv-m" class="param-input-box" step="0.5" value="2.0"
+                                   oninput="handleInput('inverse', 'm', this.value)"
+                                   onblur="formatInputOnBlur('inverse', 'm', this.value)">
                         </div>
-                        <input type="range" id="slide-inv-m" class="m3-slider" min="-10" max="10" step="0.5" value="2" oninput="syncParam('inverse', 'm', this.value)">
+                        <input type="range" id="slide-inv-m" class="m3-slider" min="-10" max="10" step="0.5" value="2" oninput="handleSlider('inverse', 'm', this.value)">
                     </div>
                 </div>
 
@@ -474,15 +516,25 @@
             </div>
 
             <div class="chart-pane tilt-block">
-                <div class="chart-container">
+                <div class="chart-container" id="chartContainer">
                     <canvas id="labCanvas"></canvas>
+                    <div class="zoom-controls">
+                        <button class="zoom-btn" onclick="zoom(1.2)" title="Zoom In">
+                            <span class="material-symbols-outlined">add</span>
+                        </button>
+                        <button class="zoom-btn" onclick="zoom(0.8)" title="Zoom Out">
+                            <span class="material-symbols-outlined">remove</span>
+                        </button>
+                        <button class="zoom-btn" onclick="resetView()" title="Reset View">
+                            <span class="material-symbols-outlined">restart_alt</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </main>
     </div>
 
     <script>
-        // Parameters data matrix
         const state = {
             activeTab: 'linear',
             linear: { k: 1.0, b: 0.0 },
@@ -490,8 +542,19 @@
             inverse: { m: 2.0 }
         };
 
+        // Camera / Viewport Transform State
+        const view = {
+            scale: 35, // Pixels per math unit
+            offsetX: 0,
+            offsetY: 0,
+            isDragging: false,
+            startX: 0,
+            startY: 0
+        };
+
         const canvas = document.getElementById('labCanvas');
         const ctx = canvas.getContext('2d');
+        const chartContainer = document.getElementById('chartContainer');
         
         function resizeCanvas() {
             const rect = canvas.parentElement.getBoundingClientRect();
@@ -503,35 +566,116 @@
 
         window.addEventListener('resize', resizeCanvas);
 
-        // Core Render Transform Graph Logic Engine
+        // --- Grid & Scale Calculation Helper ---
+        function getOptimalStep(scale) {
+            const targetPixelStep = 60; // Approximate pixels desired per tick label
+            const rawStep = targetPixelStep / scale;
+            const power = Math.floor(Math.log10(rawStep));
+            const base = Math.pow(10, power);
+            const residual = rawStep / base;
+
+            let step = base;
+            if (residual >= 5) step = 5 * base;
+            else if (residual >= 2) step = 2 * base;
+            
+            return step;
+        }
+
+        // --- Core Render Engine ---
         function drawGraph() {
             const w = canvas.width / window.devicePixelRatio;
             const h = canvas.height / window.devicePixelRatio;
             
             ctx.clearRect(0, 0, w, h);
             
-            const originX = w / 2;
-            const originY = h / 2;
-            const scale = 35; // Pixels per math unit
+            const originX = w / 2 + view.offsetX;
+            const originY = h / 2 + view.offsetY;
+            const scale = view.scale;
 
-            // Draw grid lines
+            const step = getOptimalStep(scale);
+            const stepPx = step * scale;
+
+            // Draw Grid Lines
             ctx.strokeStyle = 'rgba(0, 0, 0, 0.06)';
             ctx.lineWidth = 1;
             
-            for(let x = originX % scale; x < w; x += scale) {
+            // Vertical Grid
+            const startX = originX % stepPx;
+            for(let x = startX; x < w; x += stepPx) {
                 ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
             }
-            for(let y = originY % scale; y < h; y += scale) {
+            // Horizontal Grid
+            const startY = originY % stepPx;
+            for(let y = startY; y < h; y += stepPx) {
                 ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
             }
 
-            // Draw axes
+            // Draw Axes
             ctx.strokeStyle = 'rgba(0, 0, 0, 0.4)';
             ctx.lineWidth = 2;
             ctx.beginPath(); ctx.moveTo(0, originY); ctx.lineTo(w, originY); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(originX, 0); ctx.lineTo(originX, h); ctx.stroke();
 
-            // Render active mathematical function curves plots
+            // Draw Axis Ticks & Labels
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+            ctx.font = '11px Plus Jakarta Sans, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+
+            // X-axis Numbers
+            const minMathX = Math.floor((-originX) / scale / step) * step;
+            const maxMathX = Math.ceil((w - originX) / scale / step) * step;
+
+            for (let mathX = minMathX; mathX <= maxMathX; mathX += step) {
+                if (Math.abs(mathX) < 1e-6) continue; // Skip zero
+                const px = originX + mathX * scale;
+                
+                // Tick
+                ctx.beginPath();
+                ctx.moveTo(px, originY);
+                ctx.lineTo(px, originY + 4);
+                ctx.stroke();
+
+                // Number label
+                const label = Number(mathX.toFixed(4)).toString();
+                let labelY = originY + 6;
+                if (labelY > h - 18) labelY = h - 18;
+                if (labelY < 4) labelY = 4;
+                ctx.fillText(label, px, labelY);
+            }
+
+            // Y-axis Numbers
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            const minMathY = Math.floor((originY - h) / scale / step) * step;
+            const maxMathY = Math.ceil(originY / scale / step) * step;
+
+            for (let mathY = minMathY; mathY <= maxMathY; mathY += step) {
+                if (Math.abs(mathY) < 1e-6) continue; // Skip zero
+                const py = originY - mathY * scale;
+
+                // Tick
+                ctx.beginPath();
+                ctx.moveTo(originX, py);
+                ctx.lineTo(originX - 4, py);
+                ctx.stroke();
+
+                // Number label
+                const label = Number(mathY.toFixed(4)).toString();
+                let labelX = originX - 6;
+                if (labelX < 24) { ctx.textAlign = 'left'; labelX = 6; }
+                else { ctx.textAlign = 'right'; }
+                if (labelX > w - 6) labelX = w - 6;
+
+                ctx.fillText(label, labelX, py);
+            }
+
+            // Origin Label (0,0)
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'top';
+            ctx.fillText('0', originX - 4, originY + 4);
+
+            // Render Function Curves
             ctx.lineWidth = 3.5;
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
@@ -539,7 +683,7 @@
             if(state.activeTab === 'linear') {
                 ctx.strokeStyle = '#6750A4';
                 ctx.beginPath();
-                for(let px = 0; px < w; px++) {
+                for(let px = 0; px < w; px += 2) {
                     const mathX = (px - originX) / scale;
                     const mathY = state.linear.k * mathX + state.linear.b;
                     const py = originY - (mathY * scale);
@@ -550,7 +694,7 @@
             else if(state.activeTab === 'quadratic') {
                 ctx.strokeStyle = '#0061A4';
                 ctx.beginPath();
-                for(let px = 0; px < w; px++) {
+                for(let px = 0; px < w; px += 2) {
                     const mathX = (px - originX) / scale;
                     const mathY = state.quadratic.a * Math.pow(mathX - state.quadratic.h, 2) + state.quadratic.k;
                     const py = originY - (mathY * scale);
@@ -564,12 +708,12 @@
                 // Left Hyperbola branch
                 ctx.beginPath();
                 let first = true;
-                for(let px = 0; px < originX; px++) {
+                for(let px = 0; px < originX; px += 2) {
                     const mathX = (px - originX) / scale;
-                    if (Math.abs(mathX) < 0.01) continue;
+                    if (Math.abs(mathX) < 1e-4) continue;
                     const mathY = state.inverse.m / mathX;
                     const py = originY - (mathY * scale);
-                    if(py >= 0 && py <= h) {
+                    if(py >= -100 && py <= h + 100) {
                         if(first) { ctx.moveTo(px, py); first = false; } else ctx.lineTo(px, py);
                     }
                 }
@@ -578,12 +722,12 @@
                 // Right Hyperbola branch
                 ctx.beginPath();
                 first = true;
-                for(let px = originX + 1; px < w; px++) {
+                for(let px = originX + 1; px < w; px += 2) {
                     const mathX = (px - originX) / scale;
-                    if (Math.abs(mathX) < 0.01) continue;
+                    if (Math.abs(mathX) < 1e-4) continue;
                     const mathY = state.inverse.m / mathX;
                     const py = originY - (mathY * scale);
-                    if(py >= 0 && py <= h) {
+                    if(py >= -100 && py <= h + 100) {
                         if(first) { ctx.moveTo(px, py); first = false; } else ctx.lineTo(px, py);
                     }
                 }
@@ -591,13 +735,8 @@
             }
         }
 
-        function syncParam(lab, param, value) {
-            const val = parseFloat(value);
-            if(isNaN(val)) return;
-
-            state[lab][param] = val;
-            
-            // Sync slider and numerical box values UI
+        // --- Fixed Input Handling logic (Fixes typing freeze) ---
+        function getElements(lab, param) {
             let sliderId, numId;
             if(lab === 'linear') {
                 sliderId = `slide-linear-${param}`; numId = `num-linear-${param}`;
@@ -606,21 +745,60 @@
             } else if(lab === 'inverse') {
                 sliderId = `slide-inv-${param}`; numId = `num-inv-${param}`;
             }
+            return {
+                slider: document.getElementById(sliderId),
+                numInput: document.getElementById(numId)
+            };
+        }
 
-            document.getElementById(sliderId).value = val;
-            document.getElementById(numId).value = val.toFixed(1);
+        // Handle Slider Motion
+        function handleSlider(lab, param, value) {
+            const val = parseFloat(value);
+            if (isNaN(val)) return;
+
+            state[lab][param] = val;
+            const { numInput } = getElements(lab, param);
+            numInput.value = val.toFixed(1);
 
             updateStringsAndFeedback();
             drawGraph();
         }
 
+        // Handle Direct Text Typing (Does NOT auto-format while user is actively typing)
+        function handleInput(lab, param, value) {
+            if (value === '' || value === '-') return; // Allow empty or negative typing state
+            const val = parseFloat(value);
+            if (isNaN(val)) return;
+
+            state[lab][param] = val;
+            const { slider } = getElements(lab, param);
+            if (slider) slider.value = val;
+
+            updateStringsAndFeedback();
+            drawGraph();
+        }
+
+        // Format nicely when user finishes typing
+        function formatInputOnBlur(lab, param, value) {
+            const val = parseFloat(value);
+            const { numInput, slider } = getElements(lab, param);
+            
+            if (isNaN(val)) {
+                numInput.value = state[lab][param].toFixed(1);
+            } else {
+                state[lab][param] = val;
+                numInput.value = val.toFixed(1);
+                if (slider) slider.value = val;
+            }
+            updateStringsAndFeedback();
+            drawGraph();
+        }
+
         function updateStringsAndFeedback() {
-            // Equations text updates
             document.getElementById('eq-linear').innerText = `y = ${state.linear.k.toFixed(1)}x + ${state.linear.b.toFixed(1)}`;
             document.getElementById('eq-quadratic').innerText = `y = ${state.quadratic.a.toFixed(1)}(x - ${state.quadratic.h.toFixed(1)})² + ${state.quadratic.k.toFixed(1)}`;
             document.getElementById('eq-inverse').innerText = `y = ${state.inverse.m.toFixed(1)} / x`;
 
-            // Feedback metrics calculations updates
             const inst = document.getElementById('feed-instance');
             const roots = document.getElementById('feed-roots');
             const asymp = document.getElementById('feed-asymptote');
@@ -641,7 +819,7 @@
                 const h = state.quadratic.h;
                 const k = state.quadratic.k;
                 
-                const d = -k/a; // discriminant ratio variant form
+                const d = -k/a;
                 if(d < 0) roots.innerText = "No Real Roots (Complex)";
                 else if(d === 0) roots.innerText = `One Root: x = ${h.toFixed(2)}`;
                 else {
@@ -677,9 +855,68 @@
             drawGraph();
         }
 
-        // Initialize setup hooks lifecycle
+        // --- Zoom and Pan Mouse Event Listeners ---
+        function zoom(factor, centerPx = null) {
+            const w = canvas.width / window.devicePixelRatio;
+            const h = canvas.height / window.devicePixelRatio;
+            
+            const cx = centerPx ? centerPx.x : w / 2;
+            const cy = centerPx ? centerPx.y : h / 2;
+
+            const oldScale = view.scale;
+            const newScale = Math.min(Math.max(view.scale * factor, 5), 500);
+            
+            // Adjust Offset to Zoom into Cursor Center
+            view.offsetX = cx - w/2 - (cx - w/2 - view.offsetX) * (newScale / oldScale);
+            view.offsetY = cy - h/2 - (cy - h/2 - view.offsetY) * (newScale / oldScale);
+            view.scale = newScale;
+
+            drawGraph();
+        }
+
+        function resetView() {
+            view.scale = 35;
+            view.offsetX = 0;
+            view.offsetY = 0;
+            drawGraph();
+        }
+
+        // Setup Interactive Chart Event Listeners
+        function setupChartInteractions() {
+            // Scroll Wheel Zoom
+            chartContainer.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const rect = chartContainer.getBoundingClientRect();
+                const mousePx = {
+                    x: e.clientX - rect.left,
+                    y: e.clientY - rect.top
+                };
+                const zoomFactor = e.deltaY < 0 ? 1.15 : 0.85;
+                zoom(zoomFactor, mousePx);
+            }, { passive: false });
+
+            // Click & Drag Pan
+            chartContainer.addEventListener('mousedown', (e) => {
+                if(e.button !== 0) return;
+                view.isDragging = true;
+                view.startX = e.clientX - view.offsetX;
+                view.startY = e.clientY - view.offsetY;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!view.isDragging) return;
+                view.offsetX = e.clientX - view.startX;
+                view.offsetY = e.clientY - view.startY;
+                drawGraph();
+            });
+
+            window.addEventListener('mouseup', () => {
+                view.isDragging = false;
+            });
+        }
+
+        // Initialize setup
         document.addEventListener('DOMContentLoaded', () => {
-            // Sidebar Ambient Blob mouse tracking glow 
             const sidebar = document.querySelector('.sidebar');
             sidebar.addEventListener('pointermove', (e) => {
                 const r = sidebar.getBoundingClientRect();
@@ -687,7 +924,6 @@
                 sidebar.style.setProperty('--blob-y', (e.clientY - r.top) + 'px');
             });
 
-            // Universal 3D Elastic Physics Pointer Module (behavior copied from index.html)
             document.querySelectorAll('.tilt-block').forEach(card => {
                 card.addEventListener('mousemove', (e) => {
                     if (window.innerWidth <= 768) return;
@@ -702,6 +938,7 @@
                 });
             });
             
+            setupChartInteractions();
             resizeCanvas();
             updateStringsAndFeedback();
         });
